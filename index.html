@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>GPSS Dal & Sugar Tracker</title>
+<style>
+  *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+  html,body{height:100%}
+  body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;background:#e9eef5;color:#2d3748;font-size:12px;display:flex;flex-direction:column}
+  .topbar{display:flex;gap:4px;padding:7px;background:#0f2740;overflow-x:auto;white-space:nowrap;flex:none}
+  .tab{padding:6px 12px;border-radius:5px;background:rgba(255,255,255,.1);color:#cfe0f5;font-weight:700;font-size:11px;cursor:pointer;border:1px solid rgba(255,255,255,.1)}
+  .tab.on{background:#fff;color:#0f2740;border-color:#fff}
+  .header{background:linear-gradient(135deg,#1e3a5f,#2c5282);color:#fff;padding:8px 12px;flex:none}
+  .header h1{font-size:1.05rem;letter-spacing:.5px}
+  .header p{font-size:.68rem;opacity:.9;margin-top:2px}
+  .settings{display:flex;gap:8px;margin-top:5px;flex-wrap:wrap;align-items:center;font-size:.7rem}
+  .settings label{display:flex;align-items:center;gap:3px;color:#cfe0f5}
+  .settings input{padding:3px 5px;border:none;border-radius:3px;font-size:11px;color:#000}
+  .settings input[type=number]{width:40px}
+  .toolbar{display:flex;gap:4px;padding:6px 10px;background:#f7fafc;border-bottom:1px solid #e2e8f0;flex-wrap:wrap;flex:none}
+  .toolbar button,.toolbar select{padding:5px 7px;border:1px solid #cbd5e0;background:#fff;border-radius:4px;font-size:10px;font-weight:600;color:#1e3a5f}
+  .toolbar button.ok{background:#1f7a4d;color:#fff;border-color:#1f7a4d}
+  .toolbar button.reset{color:#c53030;border-color:#feb2b2;background:#fff5f5}
+  .toolbar input{padding:4px;border:1px solid #cbd5e0;border-radius:3px;width:42px;font-size:10px}
+
+  .scroll{flex:1;overflow-y:auto;overflow-x:hidden;padding:3px 3px 0}
+  table{width:100%;border-collapse:separate;border-spacing:0;table-layout:fixed}
+  thead th{background:#1e3a5f;color:#fff;padding:3px 1px;font-size:9px;border:1px solid #16304f;position:sticky;top:0;z-index:5;line-height:1.15}
+  thead th.grp-dal{background:#e8935a;color:#fff;font-size:10px}
+  thead th.grp-sug{background:#3f9d63;color:#fff;font-size:10px}
+  thead th.dal{background:#fde8d0;color:#7c2d12;border-color:#f0cfa8}
+  thead th.sugar{background:#d4edda;color:#155724;border-color:#b7dfc0}
+  tbody td{padding:2px 1px;border:1px solid #e2e8f0;text-align:center;vertical-align:middle}
+  tbody tr:nth-child(even){background:#f8fafc}
+  tbody tr.taken{background:#e6fffa}
+  .sl{width:18px;font-weight:700;color:#1e3a5f;font-size:10px}
+  .name-col{width:70px;text-align:left;padding-left:3px!important}
+  .name-in{width:100%;border:none;background:transparent;font-size:10px;padding:2px;color:#2d3748}
+  .name-in:focus{outline:none;background:#fffbe6}
+  .kg-col{width:38px}
+  .kg-in{width:100%;padding:3px 1px;border:1px solid #cbd5e0;border-radius:2px;text-align:center;font-size:11px;font-weight:600}
+  .kg-in:focus{outline:none;border-color:#2c5282}
+  .bl-col{width:36px}
+  .bl-val{font-size:10px;font-weight:700;color:#0f2740}
+  .tick-col{width:28px}
+  .tick-box{width:18px;height:18px;accent-color:#1f7a4d;cursor:pointer}
+
+  tfoot tr{position:sticky;bottom:0;z-index:6}
+  tfoot td{padding:4px 1px;border:1px solid #1e3a5f;font-weight:800;font-size:10px}
+  .r-total{background:#dbe4f0;color:#1e3a5f}
+  .r-coll{background:#c6f6d5;color:#166534}
+  .r-left{background:#fed7d7;color:#9b2c2c;border-top:2px solid #c53030}
+  .lbl{width:88px;text-align:left;padding-left:4px!important;font-size:9px}
+  .note{padding:5px 10px;font-size:9px;color:#718096;text-align:center;flex:none;border-top:1px solid #e2e8f0;background:#fff}
+
+  .modal{position:fixed;inset:0;background:rgba(0,0,0,.6);display:none;align-items:center;justify-content:center;padding:14px;z-index:50}
+  .modal.on{display:flex}
+  .box{background:#fff;border-radius:8px;width:100%;max-width:380px;padding:14px}
+  .box h3{font-size:.95rem;color:#1e3a5f;margin-bottom:6px}
+  .box textarea{width:100%;height:140px;border:1px solid #cbd5e0;border-radius:5px;padding:6px;font-size:12px;resize:vertical}
+  .box .row{display:flex;gap:6px;margin-top:10px;justify-content:flex-end}
+  .box button{padding:5px 10px;border-radius:4px;border:1px solid #cbd5e0;background:#fff;font-size:11px;font-weight:600}
+  .box button.pri{background:#2c5282;color:#fff;border-color:#2c5282}
+</style>
+</head>
+<body>
+<div class="topbar">
+  <div class="tab" data-t="bokul">BOKUL</div>
+  <div class="tab on" data-t="rohmoria">ROHMORIA</div>
+  <div class="tab" data-t="dwccs">DWCCS</div>
+</div>
+<div class="header">
+  <h1 id="gtitle">ROHMORIA GPSS</h1>
+  <p id="gsub"></p>
+  <div class="settings">
+    <label>Month <input type="month" id="month"></label>
+    <label>Bag kg <input type="number" id="bag" min="1" value="30"></label>
+  </div>
+</div>
+<div class="toolbar">
+  <button onclick="addRow()">＋Add</button>
+  <button onclick="openPaste()">📋Paste</button>
+  <select id="fillItem"><option>Dal</option><option>Sugar</option></select>
+  <input type="number" id="fillVal" placeholder="Kg" min="0">
+  <button onclick="bulkFill()">Set</button>
+  <button onclick="clearQty()">Clear Kg</button>
+  <button class="reset" onclick="resetAll()">↺ Reset</button>
+  <button class="ok" onclick="exportPNG('one')">🖼Img</button>
+  <button class="ok" onclick="exportPNG('all')">🖼All3</button>
+  <button onclick="exportCSV()">⬇CSV</button>
+</div>
+
+<div class="scroll">
+  <table>
+    <thead><tr id="head1"></tr><tr id="head2"></tr></thead>
+    <tbody id="tbody"></tbody>
+    <tfoot>
+      <tr class="r-total" id="rowTotal"></tr>
+      <tr class="r-coll" id="rowColl"></tr>
+      <tr class="r-left" id="rowLeft"></tr>
+    </tfoot>
+  </table>
+</div>
+<div class="note">Bags=<span id="bnote">30</span>kg • Tick ✓ when agent takes stock • LEFT = TOTAL − COLLECTED • Auto-saved</div>
+
+<div class="modal" id="modal">
+  <div class="box">
+    <h3>Paste Names</h3>
+    <p style="font-size:10px;color:#718096;margin-bottom:6px">One name per line. Leading numbers ignored.</p>
+    <textarea id="pasteArea"></textarea>
+    <div class="row">
+      <button onclick="closePaste()">Cancel</button>
+      <button onclick="applyPaste(true)">Replace</button>
+      <button class="pri" onclick="applyPaste(false)">Append</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const ROH=["Jadab Dutta","Sushil Saikia","Durlov Gogoi","Lambheswar Chatradhara","Juran Das","Ranjan Dutta","Apurba Kr. Das","Aneswar Das","Mira Kurmi","Amio Gohain","Prabin Saikia","Kanaklata Saikia","Gohen Gogoi","Punaram Kouch","Numal Dangoria","Prabitra Gohain","Kameswar Chetia","Binu Boruah","Dipen Gogoi","Rezina Murah","M/S Paramananda Enterprise","Sobha Keshari","Subal Koiri","Utpal Gogoi","Ghanakanta Dutta","Atmaram Agarwala","Juwala Prasad Dhamuka","Rezina Begum","Deepjyoti Das","Sumadhar Dutta"];
+const fromList=l=>l.map(n=>({name:n,Dal:"",Sugar:"",taken:false}));
+const defaults=()=>({bokul:{title:"BOKUL GPSS",rows:fromList(Array(20).fill(0).map((_,i)=>"FPS "+(i+1)))},rohmoria:{title:"ROHMORIA GPSS",rows:fromList(ROH)},dwccs:{title:"DWCCS GPSS",rows:fromList(Array(20).fill(0).map((_,i)=>"FPS "+(i+1)))}});
+
+let S=load()||{active:"rohmoria",meta:{month:"2026-12",bag:30},tabs:defaults()};
+function load(){try{return JSON.parse(localStorage.getItem("gpss-v7"))}catch(e){return null}}
+function save(){localStorage.setItem("gpss-v7",JSON.stringify(S))}
+
+const $=id=>document.getElementById(id);
+const ITEMS=["Dal","Sugar"];
+const tab=()=>S.tabs[S.active];
+const num=v=>{const n=parseFloat(v);return isNaN(n)?0:n};
+const calc=kg=>({b:Math.floor(kg/S.meta.bag),l:kg%S.meta.bag});
+const fmt=n=>n.toLocaleString("en-IN");
+const esc=s=>String(s).replace(/"/g,"&quot;");
+const mname=()=>{const d=new Date(S.meta.month+"-01");return isNaN(d)?"":d.toLocaleString("en",{month:"long",year:"numeric"})};
+const sub=t=>`Masur Dal & Sugar Allotment • ${mname()} • ${t.rows.filter(r=>r.name.trim()).length} FPS • ${S.meta.bag}kg/bag`;
+
+function renderTabs(){document.querySelectorAll(".tab").forEach(b=>b.classList.toggle("on",b.dataset.t===S.active))}
+function renderHead(){
+  $("head1").innerHTML=`<th rowspan="2">#</th><th rowspan="2" style="width:70px;text-align:left;padding-left:4px">FPS Name</th><th colspan="3" class="grp-dal">DAL</th><th colspan="3" class="grp-sug">SUGAR</th><th rowspan="2" style="width:28px">✓</th>`;
+  $("head2").innerHTML=ITEMS.map(it=>`<th class="${it.toLowerCase()}">Kg</th><th class="${it.toLowerCase()}">Bags</th><th class="${it.toLowerCase()}">Loose</th>`).join("");
+}
+function renderBody(){
+  $("tbody").innerHTML=tab().rows.map((r,i)=>{
+    let c=`<td class="sl">${i+1}</td><td class="name-col"><input class="name-in" data-k="name" value="${esc(r.name)}"></td>`;
+    ITEMS.forEach(it=>c+=`<td class="kg-col"><input class="kg-in" type="number" min="0" data-k="${it}" value="${r[it]===0?"":r[it]}"></td><td class="bl-col"><span class="bl-val" data-c="${it}_b">0</span></td><td class="bl-col"><span class="bl-val" data-c="${it}_l">0</span></td>`);
+    c+=`<td class="tick-col"><input type="checkbox" class="tick-box" ${r.taken?"checked":""}></td>`;
+    return `<tr data-i="${i}" class="${r.taken?"taken":""}">${c}</tr>`;
+  }).join("");
+  recalc();
+}
+function recalc(){
+  const T={},C={};ITEMS.forEach(it=>{T[it]={kg:0,b:0,l:0};C[it]={kg:0,b:0,l:0}});
+  document.querySelectorAll("#tbody tr").forEach(tr=>{
+    const i=+tr.dataset.i,r=tab().rows[i];
+    ITEMS.forEach(it=>{
+      const kg=num(r[it]);const{b,l}=calc(kg);
+      tr.querySelector(`[data-c="${it}_b"]`).textContent=b;
+      tr.querySelector(`[data-c="${it}_l"]`).textContent=l;
+      T[it].kg+=kg;T[it].b+=b;T[it].l+=l;
+      if(r.taken){C[it].kg+=kg;C[it].b+=b;C[it].l+=l}
+    });
+  });
+  const cell=(it,o)=>`<td>${fmt(o[it].kg)}</td><td>${fmt(o[it].b)}</td><td>${fmt(o[it].l)}</td>`;
+  const left={};ITEMS.forEach(it=>left[it]={kg:T[it].kg-C[it].kg,b:T[it].b-C[it].b,l:T[it].l-C[it].l});
+  $("rowTotal").innerHTML=`<td colspan="2" class="lbl">TOTAL ALLOTMENT</td>`+ITEMS.map(it=>cell(it,T)).join("")+`<td></td>`;
+  $("rowColl").innerHTML=`<td colspan="2" class="lbl">COLLECTED (✓)</td>`+ITEMS.map(it=>cell(it,C)).join("")+`<td></td>`;
+  $("rowLeft").innerHTML=`<td colspan="2" class="lbl">LEFT IN GODOWN</td>`+ITEMS.map(it=>cell(it,left)).join("")+`<td></td>`;
+  $("gtitle").textContent=tab().title;$("gsub").textContent=sub(tab());$("bnote").textContent=S.meta.bag;
+}
+function renderAll(){renderTabs();renderHead();renderBody();save()}
+
+$("tbody").addEventListener("input",e=>{const tr=e.target.closest("tr");if(!tr)return;const r=tab().rows[+tr.dataset.i];const k=e.target.dataset.k;if(!k)return;r[k]=k==="name"?e.target.value:(e.target.value===""?"":num(e.target.value));recalc();save()});
+$("tbody").addEventListener("change",e=>{if(e.target.classList.contains("tick-box")){const tr=e.target.closest("tr");const r=tab().rows[+tr.dataset.i];r.taken=e.target.checked;tr.classList.toggle("taken",r.taken);recalc();save()}});
+document.querySelectorAll(".tab").forEach(b=>b.onclick=()=>{S.active=b.dataset.t;renderAll()});
+$("month").onchange=e=>{S.meta.month=e.target.value;recalc();save()};
+$("bag").oninput=e=>{S.meta.bag=Math.max(1,num(e.target.value)||30);recalc();save()};
+
+function addRow(){tab().rows.push({name:"",Dal:"",Sugar:"",taken:false});renderBody();save()}
+function bulkFill(){const it=$("fillItem").value,v=num($("fillVal").value);tab().rows.forEach(r=>{if(r.name.trim())r[it]=v});renderBody();save()}
+function clearQty(){tab().rows.forEach(r=>ITEMS.forEach(it=>r[it]=""));renderBody();save()}
+function resetAll(){if(confirm("⚠️ Clear ALL names, quantities and ticks for "+tab().title+"?")){tab().rows.forEach(r=>{r.name="";r.Dal="";r.Sugar="";r.taken=false});renderBody();save()}}
+function openPaste(){$("modal").classList.add("on");$("pasteArea").focus()}
+function closePaste(){$("modal").classList.remove("on")}
+function applyPaste(rep){const names=$("pasteArea").value.split("\n").map(s=>s.replace(/^\s*\d+[\.\)]\s*/,"").trim()).filter(Boolean);if(!names.length)return closePaste();if(rep)tab().rows=names.map(n=>({name:n,Dal:"",Sugar:"",taken:false}));else names.forEach(n=>tab().rows.push({name:n,Dal:"",Sugar:"",taken:false}));$("pasteArea").value="";closePaste();renderBody();save()}
+$("modal").addEventListener("click",e=>{if(e.target.id==="modal")closePaste()});
+
+function exportCSV(){let csv="SL,FPS Name,Dal Kg,Dal Bags,Dal Loose,Sugar Kg,Sugar Bags,Sugar Loose,Taken\n";tab().rows.forEach((r,i)=>{const d=calc(num(r.Dal)),s=calc(num(r.Sugar));csv+=[i+1,`"${r.name}"`,num(r.Dal),d.b,d.l,num(r.Sugar),s.b,s.l,r.taken?"YES":""].join(",")+"\n"});const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([csv],{type:"text/csv"}));a.download=`${tab().title}_${S.meta.month}.csv`;a.click()}
+
+function exportPNG(scope){
+  const list=scope==="all"?["bokul","rohmoria","dwccs"]:[S.active];
+  const secs=list.map(k=>{const t=S.tabs[k];const rows=t.rows.map((r,i)=>({r,i})).filter(o=>o.r.name.trim()||num(o.r.Dal)>0||num(o.r.Sugar)>0);return{title:t.title,sub:sub(t),rows}}).filter(s=>s.rows.length);
+  if(!secs.length)return alert("No data yet");
+  const W=760,PAD=18,GAP=16,RH=24,HH1=22,HH2=22,TH=58,NH=24;
+  const H=PAD*2+secs.reduce((a,s)=>a+TH+HH1+HH2+s.rows.length*RH+RH*3+NH+GAP,-GAP);
+  const cv=document.createElement("canvas");cv.width=W*2;cv.height=H*2;const c=cv.getContext("2d");c.scale(2,2);
+  c.fillStyle="#e9eef5";c.fillRect(0,0,W,H);
+  let y=PAD;
+  secs.forEach(s=>{
+    const inner=W-PAD*2,SL=24,NM=200,cell=(inner-SL-NM-26)/6;
+    const x0=PAD,x1=x0+SL,x2=x1+NM;
+    c.fillStyle="#1e3a5f";c.beginPath();c.moveTo(x0+8,y);c.arcTo(x0+inner,y,x0+inner,y+TH,8);c.arcTo(x0+inner,y+TH,x0,y+TH,8);c.arcTo(x0,y+TH,x0,y,8);c.arcTo(x0,y,x0+inner,y,8);c.fill();
+    c.fillStyle="#fff";c.font="bold 18px sans-serif";c.textAlign="left";c.fillText(s.title,x0+14,y+24);
+    c.fillStyle="#cfe0f5";c.font="10px sans-serif";c.fillText(s.sub,x0+14,y+44);y+=TH;
+    // header row1
+    c.fillStyle="#1e3a5f";c.fillRect(x0,y,inner,HH1+HH2);
+    c.fillStyle="#e8935a";c.fillRect(x2,y,cell*3,HH1);c.fillStyle="#3f9d63";c.fillRect(x2+cell*3,y,cell*3,HH1);
+    c.fillStyle="#fff";c.font="bold 12px sans-serif";c.textAlign="center";
+    c.fillText("DAL",x2+cell*1.5,y+15);c.fillText("SUGAR",x2+cell*4.5,y+15);
+    c.fillText("#",x0+SL/2,y+30);c.textAlign="left";c.fillText("FPS Name",x1+6,y+30);c.textAlign="center";c.fillText("✓",x2+cell*6+13,y+30);
+    y+=HH1;
+    const sub=["Kg","Bags","Loose","Kg","Bags","Loose"];
+    sub.forEach((t,i)=>{const cx=x2+i*cell;c.fillStyle=i<3?"#fde8d0":"#d4edda";c.fillRect(cx,y,cell,HH2);c.fillStyle=i<3?"#7c2d12":"#155724";c.font="bold 10px sans-serif";c.textAlign="center";c.fillText(t,cx+cell/2,y+15)});
+    c.strokeStyle="#b9c6d8";c.strokeRect(x0+.5,y-HH1+.5,inner-1,HH1+HH2-1);
+    y+=HH2;
+    const T={},C={};ITEMS.forEach(it=>{T[it]={kg:0,b:0,l:0};C[it]={kg:0,b:0,l:0}});
+    s.rows.forEach((o,ri)=>{
+      c.fillStyle=o.r.taken?"#e6fffa":(ri%2?"#f7fafc":"#fff");c.fillRect(x0,y,inner,RH);c.strokeStyle="#e2e8f0";c.strokeRect(x0+.5,y+.5,inner-1,RH-1);
+      c.textAlign="center";c.fillStyle="#1e3a5f";c.font="bold 10px sans-serif";c.fillText(o.i+1,x0+SL/2,y+RH/2+4);
+      c.textAlign="left";c.fillStyle="#2d3748";c.font="10px sans-serif";let nm=o.r.name||"—";while(nm.length>1&&c.measureText(nm+"…").width>NM-8)nm=nm.slice(0,-1);if(nm!==o.r.name)nm+="…";c.fillText(nm,x1+6,y+RH/2+4);
+      let cx=x2;ITEMS.forEach(it=>{const kg=num(o.r[it]),{b,l}=calc(kg);T[it].kg+=kg;T[it].b+=b;T[it].l+=l;if(o.r.taken){C[it].kg+=kg;C[it].b+=b;C[it].l+=l}[kg,b,l].forEach((v,i)=>{c.textAlign="center";c.fillStyle=i===1?"#0f2740":"#2d3748";c.font=(i===1?"bold ":"")+"10px sans-serif";c.fillText(v,cx+cell/2,y+RH/2+4);cx+=cell})});
+      if(o.r.taken){c.fillStyle="#1f7a4d";c.font="bold 14px sans-serif";c.textAlign="center";c.fillText("✓",cx+13,y+RH/2+5)}
+      y+=RH;
+    });
+    const left={};ITEMS.forEach(it=>left[it]={kg:T[it].kg-C[it].kg,b:T[it].b-C[it].b,l:T[it].l-C[it].l});
+    const sumRow=(lbl,bg,fg,src)=>{c.fillStyle=bg;c.fillRect(x0,y,inner,RH);c.strokeStyle="#1e3a5f";c.strokeRect(x0+.5,y+.5,inner-1,RH-1);c.fillStyle=fg;c.font="bold 10px sans-serif";c.textAlign="left";c.fillText(lbl,x1+6,y+RH/2+4);let cx=x2;ITEMS.forEach(it=>[fmt(src[it].kg),fmt(src[it].b),fmt(src[it].l)].forEach(v=>{c.textAlign="center";c.fillText(v,cx+cell/2,y+RH/2+4);cx+=cell}))};
+    sumRow("TOTAL ALLOTMENT","#dbe4f0","#1e3a5f",T);y+=RH;
+    sumRow("COLLECTED (✓)","#c6f6d5","#166534",C);y+=RH;
+    sumRow("LEFT IN GODOWN","#fed7d7","#9b2c2c",left);y+=RH;
+    c.fillStyle="#718096";c.font="italic 9px sans-serif";c.textAlign="left";c.fillText(`Bags=${S.meta.bag}kg • ${new Date().toLocaleDateString("en-GB")}`,x0+4,y+16);y+=NH+GAP;
+  });
+  const a=document.createElement("a");a.href=cv.toDataURL("image/png");a.download=list.map(k=>S.tabs[k].title).join("_")+".png";a.click();
+}
+
+$("month").value=S.meta.month;$("bag").value=S.meta.bag;renderAll();
+</script>
+</body>
+</html>
